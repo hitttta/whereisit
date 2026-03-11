@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Where Is It? - Memory Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Firebase SDKs (Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    
+    <script>
+        // Initialize Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyD-sf2PPprG7Jxga5ZIF77S-K2X-jC2Vcw",
+            authDomain: "where-is-it-201f7.firebaseapp.com",
+            projectId: "where-is-it-201f7",
+            storageBucket: "where-is-it-201f7.firebasestorage.app",
+            messagingSenderId: "1021731255117",
+            appId: "1:1021731255117:web:8e49bbdf85e8f2c7d87d04",
+            measurementId: "G-67WLRRLELQ"
+        };
+        firebase.initializeApp(firebaseConfig);
+        window.db = firebase.firestore();
+        window.auth = firebase.auth();
+    </script>
+</head>
+
+<body>
+    <!-- Auth Container -->
+    <div id="auth-overlay" class="auth-overlay active">
+        <div class="auth-card">
+            <h1>Where Is It?</h1>
+            <p id="auth-subtitle">Login to access your memories</p>
+            
+            <form id="auth-form">
+                <div class="form-group">
+                    <label for="auth-email">Email</label>
+                    <input type="email" id="auth-email" placeholder="name@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="auth-password">Password</label>
+                    <input type="password" id="auth-password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" id="auth-submit-btn" class="btn btn-primary w-100">Login</button>
+            </form>
+            
+            <div class="auth-toggle">
+                <span id="auth-toggle-text">Don't have an account?</span>
+                <button id="auth-toggle-btn" class="btn-text">Register</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="main-app" class="hidden">
+        <div class="container">
+            <header>
+                <div class="header-main">
+                    <h1>Where Is It?</h1>
+                    <button id="logout-btn" class="btn btn-ghost btn-small">Logout</button>
+                </div>
+                <p class="subtitle">Never forget where you put your things again.</p>
+            </header>
+
+        <main>
+            <div class="search-container">
+                <input type="text" id="search-input" placeholder="Search for items or locations..." autocomplete="off">
+                <button id="voice-search-btn" class="voice-btn" title="Voice Search">
+                    <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
+                        <path
+                            d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="global-controls">
+                <button id="expand-all-btn" class="btn-text">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                    Expand All
+                </button>
+                <button id="collapse-all-btn" class="btn-text">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"></path>
+                    </svg>
+                    Collapse All
+                </button>
+            </div>
+
+            <div id="locations-display" class="locations-list">
+                <!-- Locations will be rendered here via JS -->
+                <div class="placeholder-text" style="text-align: center; color: var(--text-dim); margin-top: 2rem;">
+                    Loading your memories...
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="speed-dial-container">
+        <div id="speed-dial-options" class="speed-dial-options">
+            <button id="add-location-btn" class="speed-btn" title="Add Location">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+                <span>Location</span>
+            </button>
+            <button id="add-item-btn" class="speed-btn" title="Add Item">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                </svg>
+                <span>Item</span>
+            </button>
+        </div>
+        <button id="add-fab" class="fab" title="Toggle Add Menu">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path id="fab-icon" stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Modal for adding/editing -->
+    <div id="modal-overlay" class="modal-overlay">
+        <div class="modal">
+            <h2 id="modal-title" class="modal-title">Add New Location</h2>
+            <form id="entry-form">
+                <div class="form-group">
+                    <label for="entry-type">Type</label>
+                    <select id="entry-type">
+                        <option value="location">Main Location</option>
+                        <option value="sublocation">Sub-Location</option>
+                        <option value="item">Item</option>
+                    </select>
+                </div>
+
+                <div id="parent-location-group" class="form-group" style="display: none;">
+                    <label for="parent-location">Parent Location</label>
+                    <select id="parent-location">
+                        <!-- Options populated via JS -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label id="name-label" for="entry-name">Name</label>
+                    <div class="input-with-action">
+                        <input type="text" id="entry-name" placeholder="e.g., Red Carton, Kitchen Drawer" required>
+                        <button type="button" id="modal-voice-btn" class="voice-btn-small" title="Voice Input">
+                            <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+                                <path
+                                    d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z" />
+                                <path
+                                    d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="entry-photo">Photo (Optional)</label>
+                    <input type="file" id="entry-photo" accept="image/*" class="file-input">
+                </div>
+                <div id="photo-preview" class="photo-preview-box"></div>
+
+                <div class="form-group">
+                    <label for="entry-notes">Notes / Details</label>
+                    <textarea id="entry-notes" rows="3" placeholder="e.g., in the back left corner, top shelf"></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" id="cancel-btn" class="btn btn-ghost">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Entry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Item Details Modal -->
+    <div id="item-details-overlay" class="modal-overlay">
+        <div class="modal">
+            <h2 id="details-item-name">Item Details</h2>
+            <div class="item-details-content">
+                <div id="details-photo-container" class="details-photo-container"></div>
+                <div class="details-meta">
+                    <p><strong>Added:</strong> <span id="details-date"></span></p>
+                    <p><strong>Location:</strong> <span id="details-path"></span></p>
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-name">Name</label>
+                    <input type="text" id="edit-name">
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-relocate">Relocate To</label>
+                    <select id="edit-relocate"></select>
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-notes">Notes</label>
+                    <textarea id="edit-notes" rows="3"></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button id="delete-item-btn" class="btn btn-danger">Delete</button>
+                    <div style="flex-grow: 1;"></div>
+                    <button id="close-details-btn" class="btn btn-ghost">Cancel</button>
+                    <button id="save-item-btn" class="btn btn-primary">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lightbox for enlarged photos -->
+    <div id="lightbox-overlay" class="lightbox-overlay">
+        <div class="lightbox-content">
+            <img id="enlarged-photo" src="" alt="Enlarged photo">
+            <button id="close-lightbox" class="lightbox-close">&times;</button>
+        </div>
+    </div>
+
+    </div> <!-- End main-app -->
+
+    <script src="app.js" type="module"></script>
+</body>
+
+</html>
